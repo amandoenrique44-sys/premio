@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>🎁 ¡GANASTE! | Suplementos Gym</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a0f1e 0%, #0d1a2b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 48px;
+            max-width: 550px;
+            width: 100%;
+            padding: 40px 30px 50px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            animation: fadeInUp 0.6s ease-out;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .win-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f5af19, #f12711);
+            color: white;
+            font-weight: bold;
+            font-size: 2rem;
+            padding: 12px 32px;
+            border-radius: 60px;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(241,39,17,0.4);
+        }
+        .producto-imagen {
+            width: 85%;
+            max-width: 280px;
+            margin: 20px auto;
+            display: block;
+            border-radius: 24px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+            animation: zoomIn 0.5s ease-out;
+        }
+        @keyframes zoomIn {
+            from { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+            to { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        .btn-revelar, .btn-canje {
+            background: linear-gradient(90deg, #00c853, #009624);
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 18px 24px;
+            border-radius: 60px;
+            width: 100%;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 8px 20px rgba(0,150,36,0.3);
+        }
+        .btn-revelar {
+            background: linear-gradient(90deg, #f12711, #f5af19);
+            font-size: 1.8rem;
+            animation: shake 0.5s infinite;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .btn-revelar:active, .btn-canje:active { transform: scale(0.96); }
+        .footer {
+            margin-top: 25px;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        .oculto {
+            display: none;
+        }
+        .emoji-ganador {
+            font-size: 4rem;
+            margin: 20px 0;
+            animation: bounce 0.8s ease infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+    </style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="card" id="app">
+    <div class="win-badge">🎉 ¡FELICIDADES! 🎉</div>
+    
+    <div id="pantallaInicial">
+        <div class="emoji-ganador">🏆🎁🏆</div>
+        <div style="font-size: 2rem; font-weight: bold; margin: 20px 0;">¡GANASTE UN PREMIO!</div>
+        <div style="font-size: 1.2rem; margin: 20px 0; color: #475569;">Pica el botón y descubre tu regalo</div>
+        <button class="btn-revelar" id="btnRevelar">🔴 ¡PICAR AQUÍ! 🔴</button>
+    </div>
+    
+    <div id="pantallaPremio" class="oculto"></div>
+    <div class="footer">Válido solo hoy · 1 uso por cliente</div>
+</div>
+
+<script>
+    // TUS IMÁGENES
+    const IMG_SHAKER = "https://i.imgur.com/ySufc8D.jpeg";
+    const IMG_LATA   = "https://i.imgur.com/OHPs2w9.jpeg";
+    const IMG_BARRA  = "https://i.imgur.com/35lvBez.jpeg";
+
+    // PROBABILIDADES: 70% BARRA, 20% LATA, 10% SHAKER
+    function elegirPremio() {
+        let numero = Math.random() * 100;
+        if (numero < 70) {
+            return { imagen: IMG_BARRA, nombre: "BARRA PROTEICA" };
+        } else if (numero < 90) {
+            return { imagen: IMG_LATA, nombre: "LATA PRE-ENTRENO" };
+        } else {
+            return { imagen: IMG_SHAKER, nombre: "SHAKER" };
+        }
+    }
+
+    // CONFETI
+    function iniciarConfeti() {
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const colors = ['#f5af19', '#f12711', '#00c853', '#ff4d4d', '#ffcc00', '#ff66cc', '#3b82f6', '#a855f7'];
+        let particles = [];
+        
+        for (let i = 0; i < 450; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                size: Math.random() * 12 + 4,
+                speedY: Math.random() * 11 + 6,
+                speedX: (Math.random() - 0.5) * 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rotation: Math.random() * 360,
+                spin: (Math.random() - 0.5) * 20
+            });
+        }
+        
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let alive = false;
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rotation += p.spin;
+                if (p.y < canvas.height + 200) alive = true;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size/2);
+                ctx.restore();
+            }
+            if (alive) requestAnimationFrame(animate);
+        }
+        animate();
+        setTimeout(() => ctx.clearRect(0, 0, canvas.width, canvas.height), 5500);
+    }
+
+    // ==============================================
+    // SONIDO ESTILO VIDEOJUEGO RETRO (3 segundos)
+    // ==============================================
+    let audioContext = null;
+    
+    function reproducirSonido() {
+        try {
+            if (audioContext === null) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            const masterGain = audioContext.createGain();
+            masterGain.connect(audioContext.destination);
+            masterGain.gain.value = 0.85; // Volumen alto, típico de juego
+            
+            const now = audioContext.currentTime;
+            
+            // Notas rápidas y alegres como de nivel completado
+            const notas = [
+                { freq: 659.25, tiempo: 0.00, duracion: 0.15 }, // E5
+                { freq: 783.99, tiempo: 0.15, duracion: 0.15 }, // G5
+                { freq: 1046.50, tiempo: 0.30, duracion: 0.20 }, // C6
+                { freq: 1318.52, tiempo: 0.50, duracion: 0.25 }, // E6
+                { freq: 1567.98, tiempo: 0.75, duracion: 0.30 }, // G6
+                { freq: 2093.00, tiempo: 1.05, duracion: 0.35 }, // C7
+                { freq: 2637.02, tiempo: 1.40, duracion: 0.40 }, // E7
+                { freq: 3135.96, tiempo: 1.80, duracion: 0.50 }   // G7
+            ];
+            
+            notas.forEach(nota => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = 'square';  // Sonido clásico de 8 bits
+                osc.frequency.value = nota.freq;
+                gain.gain.value = 0.6;
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start(now + nota.tiempo);
+                osc.stop(now + nota.tiempo + nota.duracion);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + nota.tiempo + nota.duracion);
+            });
+            
+            // "Bonk" final estilo moneda (sonido de estrella)
+            const moneda = audioContext.createOscillator();
+            const monedaGain = audioContext.createGain();
+            moneda.type = 'sine';
+            moneda.frequency.value = 880;
+            moneda.connect(monedaGain);
+            monedaGain.connect(masterGain);
+            monedaGain.gain.value = 0.5;
+            moneda.start(now + 2.3);
+            moneda.stop(now + 2.5);
+            monedaGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+            
+            // Pequeño "clic" de estrella al final
+            const estrella = audioContext.createOscillator();
+            const estrellaGain = audioContext.createGain();
+            estrella.type = 'triangle';
+            estrella.frequency.value = 1200;
+            estrella.connect(estrellaGain);
+            estrellaGain.connect(masterGain);
+            estrellaGain.gain.value = 0.4;
+            estrella.start(now + 2.5);
+            estrella.stop(now + 2.7);
+            estrellaGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.7);
+            
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        } catch(e) {
+            console.log("Error de sonido:", e);
+        }
+    }
+
+    function revelarPremio() {
+        reproducirSonido();  // El sonido suena al instante
+        document.getElementById('pantallaInicial').classList.add('oculto');
+        const premio = elegirPremio();
+        const pantallaPremio = document.getElementById('pantallaPremio');
+        pantallaPremio.innerHTML = `
+            <div>
+                <img src="${premio.imagen}" class="producto-imagen" alt="${premio.nombre}">
+                <button class="btn-canje" onclick="mostrarInstrucciones()">📱 MOSTRAR EN RECEPCIÓN</button>
+            </div>
+        `;
+        pantallaPremio.classList.remove('oculto');
+        iniciarConfeti();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        sessionStorage.setItem('premioMostrado', 'true');
+        sessionStorage.setItem('premioImagen', premio.imagen);
+    }
+
+    function mostrarInstrucciones() {
+        alert("🎟️ MUESTRA ESTA PANTALLA EN CAJA\n\nTu premio te espera en recepción.\n\n¡Felicidades campeón!");
+    }
+
+    document.getElementById('btnRevelar').addEventListener('click', revelarPremio);
+    
+    window.addEventListener('load', () => {
+        if (sessionStorage.getItem('premioMostrado')) {
+            document.getElementById('pantallaInicial').classList.add('oculto');
+            const imagenGuardada = sessionStorage.getItem('premioImagen');
+            document.getElementById('pantallaPremio').innerHTML = `
+                <div>
+                    <img src="${imagenGuardada}" class="producto-imagen" alt="Premio">
+                    <button class="btn-canje" onclick="mostrarInstrucciones()">📱 MOSTRAR EN RECEPCIÓN</button>
+                </div>
+            `;
+            document.getElementById('pantallaPremio').classList.remove('oculto');
+            iniciarConfeti();
+            reproducirSonido();
+        }
+    });
+</script>
+</body>
+</html>
